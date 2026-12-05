@@ -1,0 +1,8 @@
+node_modules/
+coverage/
+*.log
+.env
+.DS_Store
+Thumbs.db
+# 本地文件别名表，不进公开仓库
+folder-alias.json

@@ -1,0 +1,64 @@
+{
+  "name": "@huantian/mcp-ht-better-hyperv",
+  "version": "0.1.0",
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "description": "MCP server for Hyper-V: list VMs with guest heartbeat, control VM lifecycle, capture guest screenshots as PNG image blocks, drive the guest desktop through synthetic mouse, keyboard and sequence tools, and run administrator PowerShell on the host or inside a guest that has a live operating system.",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "hyperv",
+    "virtualization",
+    "virtual-machine",
+    "vm",
+    "computer-use",
+    "automation",
+    "windows",
+    "powershell"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/HuanTian3365/mcp-ht-better-hyperv.git"
+  },
+  "homepage": "https://github.com/HuanTian3365/mcp-ht-better-hyperv#readme",
+  "bugs": {
+    "url": "https://github.com/HuanTian3365/mcp-ht-better-hyperv/issues"
+  },
+  "os": [
+    "win32"
+  ],
+  "bin": {
+    "mcp-ht-better-hyperv": "src/index.js"
+  },
+  "files": [
+    "src",
+    "docs",
+    "README.md",
+    "README.en.md",
+    "CHANGELOG.md",
+    "CONTRIBUTING.md",
+    "SECURITY.md",
+    "LICENSE",
+    "SECURITY.en.md",
+    "CONTRIBUTING.en.md"
+  ],
+  "scripts": {
+    "start": "node src/index.js",
+    "start:http": "node src/index.js --transport http",
+    "live-check": "node dev/live-check.mjs --host-exec",
+    "screenshot-check": "node dev/screenshot-check.mjs",
+    "input-check": "node dev/input-check.mjs",
+    "test": "node --test \"test/*.test.js\"",
+    "check": "node --check src/index.js && node --test \"test/*.test.js\"",
+    "prepublishOnly": "npm run check"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2"
+  }
+}
