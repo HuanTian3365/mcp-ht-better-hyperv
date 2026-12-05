@@ -51,8 +51,8 @@
     "live-check": "node dev/live-check.mjs --host-exec",
     "screenshot-check": "node dev/screenshot-check.mjs",
     "input-check": "node dev/input-check.mjs",
-    "test": "node --test \"test/*.test.js\"",
-    "check": "node --check src/index.js && node --test \"test/*.test.js\"",
+    "test": "node --test",
+    "check": "node --check src/index.js && node --test",
     "prepublishOnly": "npm run check"
   },
   "engines": {
