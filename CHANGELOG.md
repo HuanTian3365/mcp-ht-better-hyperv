@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.1 — 2026-12-14
+
+### 文档
+
+- 中英两份 README 按项目 README 规范重排：开头标题、徽标、一句话、文档跳转；正文 关于项目 → 如何开始 → 如何使用 → 环境要求 → 如何配置 → 安全说明 → 重要限制 → 文档 → 开发与测试 → 项目授权 → 赞助作者。
+- 新增 `assets/wechat.png`、`assets/alipay.jpg` 两张赞助二维码，`files` 加上 `assets`，二维码随包发布。
+
+### 验证
+
+- `npm run check`：65 个测试全部通过。
+- `npm pack --dry-run`：41 个文件，含两份 README 与 assets，无 dev/、test/、folder-alias。
+
 ## 0.1.0 — 2026-12-05
 
 首个版本：一个独立的 Hyper-V MCP server，通过 stdio 或 Streamable HTTP 向任意 MCP 客户端提供 12 个 `hyperv_*` 工具。
