@@ -36,6 +36,7 @@
   "files": [
     "src",
     "docs",
+    "assets",
     "README.md",
     "README.en.md",
     "CHANGELOG.md",

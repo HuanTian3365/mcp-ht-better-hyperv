@@ -1,79 +1,39 @@
+<div align="center">
+
 # mcp-ht-better-hyperv
-
-English | [简体中文](README.md)
-
-A server that exposes Windows Hyper-V operations to any MCP client.
 
 [![npm](https://img.shields.io/npm/v/@huantian/mcp-ht-better-hyperv)](https://www.npmjs.com/package/@huantian/mcp-ht-better-hyperv)
 [![license](https://img.shields.io/npm/l/@huantian/mcp-ht-better-hyperv)](LICENSE)
 [![node](https://img.shields.io/node/v/@huantian/mcp-ht-better-hyperv)](package.json)
+[![platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D6)](#requirements)
 
-## Project introduction
+A server that exposes Windows Hyper-V operations to any MCP client.
 
-A standalone **MCP server** that gives any MCP-capable client day-to-day control over Windows Hyper-V. It exposes 12 `hyperv_*` tools over **stdio** or **Streamable HTTP**:
+[English](README.en.md) | [简体中文](README.md) · [Changelog](CHANGELOG.md) · [Client setup](docs/client-setup.md) · [Security](SECURITY.en.md)
 
-- List VMs with power state, generation, CPU/memory, guest heartbeat and whether a credential is stored
-- Capture the guest screen as a PNG and return the image itself to the client
-- Start, stop and restart VMs (clean shutdown or power off)
-- Run elevated PowerShell on the host
-- Run administrator PowerShell inside a guest (PowerShell Direct)
-- Drive the guest desktop with a synthetic mouse and keyboard, and run a chain of actions in one call
+</div>
 
-> **⚠️ Risk notice (read before deploying)**
-> This server is built for a single operator managing the local Hyper-V host; its capability is equivalent to handing host and guest administrator rights to the model that calls it.
->
-> - Requirements: Windows with Hyper-V enabled, and the running account in the local `Administrators` group. The first elevation raises a UAC prompt unless `ConsentPromptBehaviorAdmin` is set to silent.
-> - `hyperv_host_exec` runs **arbitrary PowerShell** as administrator on the **host**; `hyperv_exec` runs with a **full administrator token** inside the guest, without guest-side UAC.
-> - `hyperv_mouse` / `hyperv_keyboard` / `hyperv_sequence` can drive the guest desktop. Non-ASCII input goes through clipboard injection, which **overwrites and then restores** the host clipboard (text only).
-> - `hyperv_vm_screenshot` hands the guest screen to the MCP client and, by default, writes it under the data directory's `screenshots\`.
-> - Run it only on the local machine or a trusted network. Do not expose it to the internet. The HTTP transport has **no TLS**; put it behind an HTTPS reverse proxy or VPN when crossing machines.
-> - Guest credentials are stored **in plaintext** in the data directory's `config.json`; `HYPERV_KEEP_SCRIPTS=true` keeps temporary scripts that contain plaintext credentials in the system temp directory.
->
-> See [SECURITY.en.md](SECURITY.en.md) for the full list and how to report a vulnerability.
+## About
 
-## Requirements
+`mcp-ht-better-hyperv` is a standalone MCP server that gives any MCP-capable client day-to-day control over Windows Hyper-V. It speaks **stdio** and **Streamable HTTP** and exposes 12 `hyperv_*` tools:
 
-- Windows 10/11 Pro, Enterprise/Education or Windows Server, with Hyper-V enabled
-- Windows PowerShell 5.1 (preferred) or PowerShell 7 (fallback)
-- Node.js >= 20
-- The account running the server must be in the local `Administrators` group
-- An interactive desktop is required to show and complete UAC; when `ConsentPromptBehaviorAdmin=0`, elevation is silent
+- **VM management**: list VMs with power state, generation, CPU/memory, guest heartbeat and whether a credential is stored; start, stop and restart them
+- **Screenshots**: capture the guest screen as a PNG and return the image itself to the client as an `image` content block
+- **Command execution**: run elevated PowerShell on the host, or run administrator PowerShell inside a guest (PowerShell Direct)
+- **Desktop input**: drive the guest desktop with a synthetic mouse and keyboard, and run a chain of actions in one call
+- **Credentials**: store or clear the guest administrator credential per VM
 
-## Installation
+> **⚠️ Read before deploying**: this server's capability is equivalent to handing host and guest administrator rights to the model that calls it. See [Security](#security) for the full risk list.
 
-```powershell
-# Run without installing (stdio, started by the client)
-npx @huantian/mcp-ht-better-hyperv
+## Getting started
 
-# Or install globally and use the command name
-npm i -g @huantian/mcp-ht-better-hyperv
-mcp-ht-better-hyperv
-```
-
-Running from a source checkout only needs `npm install` in the repository directory, then `node src/index.js`.
-
-## Running
-
-stdio (default):
+The prerequisites are Windows with Hyper-V enabled, the running account in the local `Administrators` group, and Node.js >= 20 (see [Requirements](#requirements) for the full list). Run:
 
 ```powershell
 npx @huantian/mcp-ht-better-hyperv
 ```
 
-HTTP:
-
-```powershell
-$env:MCP_HTTP_AUTH_TOKEN = "replace-with-a-long-random-string"
-npx @huantian/mcp-ht-better-hyperv --transport http --host 127.0.0.1 --port 8787
-```
-
-Endpoint `http://127.0.0.1:8787/mcp`, health check `GET /healthz`. `--port 0` picks a free port and prints the actual address to stderr.
-
-In stdio mode **stdout carries only MCP JSON-RPC**; all logs go to stderr and to the data directory's log file.
-
-## Client configuration
-
-Minimal stdio configuration:
+To let an MCP client start it, add a block to the client configuration:
 
 ```json
 {
@@ -86,9 +46,9 @@ Minimal stdio configuration:
 }
 ```
 
-Full configuration for Claude Desktop, Claude Code, Cursor, VS Code, Codex and generic HTTP is in [docs/client-setup.md](docs/client-setup.md), together with the environment variable table.
+Full configuration for Claude Desktop, Claude Code, Cursor, VS Code, Codex and generic HTTP is in [docs/client-setup.md](docs/client-setup.md).
 
-## Tools
+## Usage
 
 | Tool | Purpose | Needs guest OS |
 |---|---|---|
@@ -141,6 +101,53 @@ Full configuration for Claude Desktop, Claude Code, Cursor, VS Code, Codex and g
 | `NoContact` / `Lost` / `Error` | Cannot connect |
 | `Disabled` / `Unknown` | Still attempts a connection |
 
+## Requirements
+
+- Windows 10/11 Pro, Enterprise/Education or Windows Server, with Hyper-V enabled
+- Windows PowerShell 5.1 (preferred) or PowerShell 7 (fallback)
+- Node.js >= 20
+- The account running the server must be in the local `Administrators` group
+- An interactive desktop is required to show and complete UAC; when `ConsentPromptBehaviorAdmin=0`, elevation is silent
+
+## Configuration
+
+stdio (default, started by the client):
+
+```powershell
+npx @huantian/mcp-ht-better-hyperv
+```
+
+HTTP:
+
+```powershell
+$env:MCP_HTTP_AUTH_TOKEN = "replace-with-a-long-random-string"
+npx @huantian/mcp-ht-better-hyperv --transport http --host 127.0.0.1 --port 8787
+```
+
+Endpoint `http://127.0.0.1:8787/mcp`, health check `GET /healthz`. `--port 0` picks a free port and prints the actual address to stderr. In stdio mode **stdout carries only MCP JSON-RPC**; all logs go to stderr and to the data directory's log file.
+
+Data is written to `%USERPROFILE%\.mcp\data\dsh-ht-better-hyperv` by default and can be moved with `DATA_DIR`. The full environment variable table is in [docs/client-setup.md](docs/client-setup.md); the data directory, credentials and error codes are in [docs/operations.md](docs/operations.md).
+
+You can also install it globally and use the command name:
+
+```powershell
+npm i -g @huantian/mcp-ht-better-hyperv
+mcp-ht-better-hyperv
+```
+
+## Security
+
+This server is built for a single operator managing the local Hyper-V host; its capability is equivalent to handing host and guest administrator rights to the model that calls it.
+
+- Requirements: Windows with Hyper-V enabled, and the running account in the local `Administrators` group. The first elevation raises a UAC prompt unless `ConsentPromptBehaviorAdmin` is set to silent.
+- `hyperv_host_exec` runs **arbitrary PowerShell** as administrator on the **host**; `hyperv_exec` runs with a **full administrator token** inside the guest, without guest-side UAC.
+- `hyperv_mouse` / `hyperv_keyboard` / `hyperv_sequence` can drive the guest desktop. Non-ASCII input goes through clipboard injection, which **overwrites and then restores** the host clipboard (text only).
+- `hyperv_vm_screenshot` hands the guest screen to the MCP client and, by default, writes it under the data directory's `screenshots\`.
+- Run it only on the local machine or a trusted network. Do not expose it to the internet. The HTTP transport has **no TLS**; put it behind an HTTPS reverse proxy or VPN when crossing machines.
+- Guest credentials are stored **in plaintext** in the data directory's `config.json`; `HYPERV_KEEP_SCRIPTS=true` keeps temporary scripts that contain plaintext credentials in the system temp directory.
+
+See [SECURITY.en.md](SECURITY.en.md) for the full list and how to report a vulnerability.
+
 ## Important limitations
 
 - **`hyperv_exec` supports Windows guests only**: PowerShell Direct also supports Linux, which this tool does not implement.
@@ -176,8 +183,18 @@ npm run screenshot-check    # live screenshot smoke test
 npm run input-check         # live input smoke test (drives the guest desktop)
 ```
 
-See [CONTRIBUTING.en.md](CONTRIBUTING.en.md) for the caveats around the live scripts.
+Running from a source checkout needs `npm install` in the repository directory first, then `node src/index.js`. See [CONTRIBUTING.en.md](CONTRIBUTING.en.md) for the caveats around the live scripts.
 
 ## License
 
-[MIT](LICENSE)
+Released under the MIT license; see [LICENSE](LICENSE).
+
+## Sponsoring the author
+
+Scan the WeChat code to support the author:
+
+![WeChat QR code](assets/wechat.png)
+
+Scan the Alipay code to support the author:
+
+![Alipay QR code](assets/alipay.jpg)

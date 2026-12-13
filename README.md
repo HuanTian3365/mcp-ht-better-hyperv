@@ -1,79 +1,39 @@
+<div align="center">
+
 # mcp-ht-better-hyperv
-
-简体中文 | [English](README.en.md)
-
-一个把 Windows Hyper-V 的日常运维能力提供给任意 MCP 客户端的 server。
 
 [![npm](https://img.shields.io/npm/v/@huantian/mcp-ht-better-hyperv)](https://www.npmjs.com/package/@huantian/mcp-ht-better-hyperv)
 [![license](https://img.shields.io/npm/l/@huantian/mcp-ht-better-hyperv)](LICENSE)
 [![node](https://img.shields.io/node/v/@huantian/mcp-ht-better-hyperv)](package.json)
+[![platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D6)](#环境要求)
 
-## 项目介绍
+一个把 Windows Hyper-V 的日常运维能力提供给任意 MCP 客户端的 server。
 
-一个独立的 **MCP server**，把 Windows Hyper-V 的日常运维能力交给任意支持 MCP 的客户端。通过 **stdio** 或 **Streamable HTTP** 提供 12 个 `hyperv_*` 工具：
+[简体中文](README.md) | [English](README.en.md) · [更新日志](CHANGELOG.md) · [客户端配置](docs/client-setup.md) · [安全说明](SECURITY.md)
 
-- 列出虚拟机、电源状态、代次、CPU/内存、客机心跳与是否已保存凭证
-- 截取客机当前屏幕，存成 PNG，并把图片本身返回给客户端
-- 开关机与重启（干净关机 / 断电）
-- 在宿主机上提权执行 PowerShell
-- 在客机内以管理员身份执行 PowerShell（PowerShell Direct）
-- 用合成鼠标/键盘操作客机桌面，并能把一串动作编成一次调用
+</div>
 
-> **⚠️ 风险声明（部署前必读）**
-> 本 server 面向“在本机管理本机 Hyper-V”的单一操作者，能力等价于把宿主机与客机的管理员权限交给调用它的模型。
->
-> - 运行条件：Windows + 已启用 Hyper-V + 运行账户在本地 `Administrators` 组内；首次提权会弹出 UAC（`ConsentPromptBehaviorAdmin` 为静默模式时除外）。
-> - `hyperv_host_exec` 在**宿主机**上以管理员权限执行**任意 PowerShell**；`hyperv_exec` 在客机内是**完整管理员令牌**，不受客机 UAC 约束。
-> - `hyperv_mouse` / `hyperv_keyboard` / `hyperv_sequence` 能操作客机桌面；非 ASCII 输入会走剪贴板注入，**改写并还原宿主机剪贴板**（只备份还原文本）。
-> - `hyperv_vm_screenshot` 会把客机画面交给 MCP 客户端，并默认落盘到数据目录的 `screenshots\`。
-> - 只在**本机或可信网络**运行，不要暴露到公网；HTTP 传输**不提供 TLS**，跨机器使用请放在 HTTPS 反向代理或 VPN 之后。
-> - 客机凭证以**明文**保存在数据目录的 `config.json`；`HYPERV_KEEP_SCRIPTS=true` 会把**含明文凭据**的临时脚本留在系统临时目录。
->
-> 完整清单与漏洞报告方式见 [SECURITY.md](SECURITY.md)。
+## 关于项目
 
-## 环境要求
+`mcp-ht-better-hyperv` 是一个独立的 MCP server，把 Windows Hyper-V 的日常运维能力交给任意支持 MCP 的客户端。传输支持 **stdio** 与 **Streamable HTTP**，共 12 个 `hyperv_*` 工具：
 
-- Windows 10/11 Pro、Enterprise/Education 或 Windows Server，且已启用 Hyper-V
-- Windows PowerShell 5.1（优先）或 PowerShell 7（回退）
-- Node.js >= 20
-- 运行 server 的账户在本地 `Administrators` 组内
-- 需要交互桌面才能弹出/完成 UAC；若 `ConsentPromptBehaviorAdmin=0`，提权静默
+- **虚拟机管理**：列出虚拟机（电源状态、代次、CPU/内存、客机心跳、是否已保存凭证），以及启动、停止、重启
+- **截图**：截取客机当前屏幕存成 PNG，并把图片本身作为 `image` 内容块返回给客户端
+- **命令执行**：在宿主机上提权执行 PowerShell，或在客机内以管理员身份执行 PowerShell（PowerShell Direct）
+- **桌面输入**：用合成鼠标/键盘操作客机桌面，并能把一串动作编成一次调用
+- **凭证管理**：按虚拟机保存或清除客机管理员凭证
 
-## 安装
+> **⚠️ 部署前必读**：本 server 的能力等价于把宿主机与客机的管理员权限交给调用它的模型。完整风险清单见[安全说明](#安全说明)。
 
-```powershell
-# 免安装直接跑（stdio，由客户端负责拉起）
-npx @huantian/mcp-ht-better-hyperv
+## 如何开始
 
-# 或全局安装，之后直接用命令名
-npm i -g @huantian/mcp-ht-better-hyperv
-mcp-ht-better-hyperv
-```
-
-从源码仓库运行时才需要在仓库目录 `npm install`，然后用 `node src/index.js`。
-
-## 启动
-
-stdio（默认）：
+前提是 Windows 已启用 Hyper-V、运行账户在本地 `Administrators` 组内，并已安装 Node.js >= 20（完整清单见[环境要求](#环境要求)）。直接运行：
 
 ```powershell
 npx @huantian/mcp-ht-better-hyperv
 ```
 
-HTTP：
-
-```powershell
-$env:MCP_HTTP_AUTH_TOKEN = "请换成一个长随机串"
-npx @huantian/mcp-ht-better-hyperv --transport http --host 127.0.0.1 --port 8787
-```
-
-端点 `http://127.0.0.1:8787/mcp`，健康检查 `GET /healthz`。`--port 0` 会选空闲端口并把实际地址打印到 stderr。
-
-stdio 模式下 **stdout 只输出 MCP JSON-RPC**，所有日志写 stderr 与数据目录的日志文件。
-
-## 客户端配置
-
-最小 stdio 配置：
+要让 MCP 客户端拉起它，在客户端配置里加一段：
 
 ```json
 {
@@ -86,9 +46,9 @@ stdio 模式下 **stdout 只输出 MCP JSON-RPC**，所有日志写 stderr 与�
 }
 ```
 
-Claude Desktop、Claude Code、Cursor、VS Code、Codex 与通用 HTTP 的完整配置见 [docs/client-setup.md](docs/client-setup.md)，环境变量表也在那里。
+Claude Desktop、Claude Code、Cursor、VS Code、Codex 与通用 HTTP 的完整配置见 [docs/client-setup.md](docs/client-setup.md)。
 
-## 工具
+## 如何使用
 
 | 工具 | 作用 | 需要客机 OS |
 |---|---|---|
@@ -141,6 +101,53 @@ Claude Desktop、Claude Code、Cursor、VS Code、Codex 与通用 HTTP 的完整
 | `NoContact` / `Lost` / `Error` | 无法连接 |
 | `Disabled` / `Unknown` | 仍尝试连接 |
 
+## 环境要求
+
+- Windows 10/11 Pro、Enterprise/Education 或 Windows Server，且已启用 Hyper-V
+- Windows PowerShell 5.1（优先）或 PowerShell 7（回退）
+- Node.js >= 20
+- 运行 server 的账户在本地 `Administrators` 组内
+- 需要交互桌面才能弹出/完成 UAC；若 `ConsentPromptBehaviorAdmin=0`，提权静默
+
+## 如何配置
+
+stdio（默认，由客户端拉起）：
+
+```powershell
+npx @huantian/mcp-ht-better-hyperv
+```
+
+HTTP：
+
+```powershell
+$env:MCP_HTTP_AUTH_TOKEN = "请换成一个长随机串"
+npx @huantian/mcp-ht-better-hyperv --transport http --host 127.0.0.1 --port 8787
+```
+
+端点 `http://127.0.0.1:8787/mcp`，健康检查 `GET /healthz`。`--port 0` 会选空闲端口并把实际地址打印到 stderr。stdio 模式下 **stdout 只输出 MCP JSON-RPC**，所有日志写 stderr 与数据目录的日志文件。
+
+数据默认写到 `%USERPROFILE%\.mcp\data\dsh-ht-better-hyperv`，可用 `DATA_DIR` 覆盖。环境变量全表见 [docs/client-setup.md](docs/client-setup.md)，数据目录、凭证与错误码见 [docs/operations.md](docs/operations.md)。
+
+也可以全局安装后直接用命令名：
+
+```powershell
+npm i -g @huantian/mcp-ht-better-hyperv
+mcp-ht-better-hyperv
+```
+
+## 安全说明
+
+本 server 面向“在本机管理本机 Hyper-V”的单一操作者，能力等价于把宿主机与客机的管理员权限交给调用它的模型。
+
+- 运行条件：Windows + 已启用 Hyper-V + 运行账户在本地 `Administrators` 组内；首次提权会弹出 UAC（`ConsentPromptBehaviorAdmin` 为静默模式时除外）。
+- `hyperv_host_exec` 在**宿主机**上以管理员权限执行**任意 PowerShell**；`hyperv_exec` 在客机内是**完整管理员令牌**，不受客机 UAC 约束。
+- `hyperv_mouse` / `hyperv_keyboard` / `hyperv_sequence` 能操作客机桌面；非 ASCII 输入会走剪贴板注入，**改写并还原宿主机剪贴板**（只备份还原文本）。
+- `hyperv_vm_screenshot` 会把客机画面交给 MCP 客户端，并默认落盘到数据目录的 `screenshots\`。
+- 只在**本机或可信网络**运行，不要暴露到公网；HTTP 传输**不提供 TLS**，跨机器使用请放在 HTTPS 反向代理或 VPN 之后。
+- 客机凭证以**明文**保存在数据目录的 `config.json`；`HYPERV_KEEP_SCRIPTS=true` 会把**含明文凭据**的临时脚本留在系统临时目录。
+
+完整清单与漏洞报告方式见 [SECURITY.md](SECURITY.md)。
+
 ## 重要限制
 
 - **`hyperv_exec` 只支持 Windows 客机**：PowerShell Direct 也支持 Linux，本工具未实现。
@@ -176,8 +183,18 @@ npm run screenshot-check    # 截图真机冒烟
 npm run input-check         # 输入真机冒烟（会操作客机桌面）
 ```
 
-真机脚本的注意事项见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+从源码运行时先在仓库目录 `npm install`，再用 `node src/index.js` 启动。真机脚本的注意事项见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
-## 许可证
+## 项目授权
 
-[MIT](LICENSE)
+本项目以 MIT 许可证发布，详见 [LICENSE](LICENSE)。
+
+## 赞助作者
+
+微信扫码支持作者：
+
+![微信收款码](assets/wechat.png)
+
+支付宝扫码支持作者：
+
+![支付宝收款码](assets/alipay.jpg)
